@@ -1,0 +1,2904 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>ICH Rewa — Admin Dashboard</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --coffee: #342219;
+      --coffee2: #4a3024;
+      --cream: #f1ebe2;
+      --paper: #fffaf3;
+      --line: #dfd3c5;
+      --muted: #765847;
+      --green: #56724e;
+      --red: #8b3b2f;
+      --gray: #6b625b;
+      --gold: #b18855;
+      --white: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: #2b1b14;
+      font-family: Arial, sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* =====================================================
+       LOGIN
+    ===================================================== */
+
+    .login-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 25px;
+    }
+
+    .login {
+      width: 100%;
+      max-width: 430px;
+      background: var(--paper);
+      padding: 42px;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(43,27,20,.15);
+    }
+
+    .login small {
+      color: var(--muted);
+      letter-spacing: 2px;
+    }
+
+    .login h1 {
+      margin: 12px 0 28px;
+      font-family: Georgia, serif;
+      font-weight: normal;
+    }
+
+    .login input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      outline: none;
+      background: white;
+    }
+
+    .login input:focus {
+      border-color: var(--gold);
+    }
+
+    .login .btn {
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    #err {
+      min-height: 20px;
+      color: var(--red);
+      font-size: 14px;
+    }
+
+    /* =====================================================
+       BUTTONS
+    ===================================================== */
+
+    .btn {
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--coffee);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      opacity: .88;
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .green {
+      background: var(--green);
+    }
+
+    .red {
+      background: var(--red);
+    }
+
+    .gray {
+      background: var(--gray);
+    }
+
+    .gold {
+      background: var(--gold);
+      color: #24170f;
+    }
+
+    /* =====================================================
+       HEADER
+    ===================================================== */
+
+    .top {
+      background: var(--coffee);
+      color: white;
+      padding: 22px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .top h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+    }
+
+    .top small {
+      display: block;
+      color: #d9b783;
+      margin-top: 5px;
+    }
+
+    .logout {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.5);
+    }
+
+    /* =====================================================
+       NAVIGATION
+    ===================================================== */
+
+    .admin-nav {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: 0 5%;
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+    }
+
+    .admin-tab {
+      padding: 16px 20px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+
+    .admin-tab:hover {
+      color: var(--coffee);
+    }
+
+    .admin-tab.active {
+      color: var(--coffee);
+      border-bottom-color: var(--gold);
+    }
+
+    /* =====================================================
+       CONTENT
+    ===================================================== */
+
+    .wrap {
+      max-width: 1400px;
+      margin: auto;
+      padding: 30px 5%;
+    }
+
+    .admin-section {
+      display: none;
+    }
+
+    .admin-section.active {
+      display: block;
+    }
+
+    /* =====================================================
+       STATISTICS
+    ===================================================== */
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--paper);
+      padding: 22px;
+      border-radius: 7px;
+      box-shadow: 0 5px 20px rgba(43,27,20,.06);
+    }
+
+    .card b {
+      font-family: Georgia, serif;
+      font-size: 30px;
+    }
+
+    .card span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* =====================================================
+       TOOLBAR
+    ===================================================== */
+
+    .toolbar {
+      background: var(--paper);
+      padding: 18px;
+      margin-bottom: 18px;
+      border-radius: 7px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .toolbar input,
+    .toolbar select {
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: white;
+      outline: none;
+    }
+
+    .toolbar input {
+      min-width: 250px;
+      flex: 1;
+    }
+
+    /* =====================================================
+       RESERVATION TABLE
+    ===================================================== */
+
+    .table {
+      background: var(--paper);
+      border-radius: 8px;
+      overflow-x: auto;
+      box-shadow: 0 5px 20px rgba(43,27,20,.06);
+    }
+
+    .row {
+      display: grid;
+
+      grid-template-columns:
+        1.3fr
+        1.5fr
+        1.2fr
+        .9fr
+        .8fr
+        .7fr
+        1.8fr;
+
+      gap: 12px;
+      padding: 15px;
+      border-bottom: 1px solid var(--line);
+      align-items: center;
+      min-width: 1100px;
+    }
+
+    .header-row {
+      background: var(--coffee);
+      color: white;
+    }
+
+    .header-row b {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .customer-name {
+      font-weight: bold;
+    }
+
+    .email {
+      color: var(--muted);
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .phone {
+      font-size: 13px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      font-weight: bold;
+    }
+
+    .status.pending {
+      background: #ead8b6;
+      color: #6b4c19;
+    }
+
+    .status.confirmed {
+      background: #d6e5d1;
+      color: #36542f;
+    }
+
+    .status.cancelled {
+      background: #ead0cb;
+      color: #703027;
+    }
+
+    .status.completed {
+      background: #ddd9d5;
+      color: #514b47;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .actions button {
+      border: 0;
+      border-radius: 4px;
+      padding: 7px 9px;
+      color: white;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .actions button:hover {
+      opacity: .8;
+    }
+
+    /* =====================================================
+       EMPTY / ERROR
+    ===================================================== */
+
+    .empty {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty h2 {
+      font-family: Georgia, serif;
+      font-weight: normal;
+    }
+
+    .api-error {
+      color: var(--red);
+      line-height: 1.7;
+    }
+
+    .api-error code {
+      background: #eee4d8;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+
+    /* =====================================================
+       REVIEWS
+    ===================================================== */
+
+    .review-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .review-stat {
+      background: var(--paper);
+      padding: 24px;
+      border-radius: 7px;
+      box-shadow: 0 5px 20px rgba(43,27,20,.06);
+    }
+
+    .review-stat b {
+      display: block;
+      font-family: Georgia, serif;
+      font-size: 32px;
+    }
+
+    .review-stat span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .rating-stars {
+      color: var(--gold);
+      letter-spacing: 2px;
+      font-size: 18px;
+      margin-top: 6px;
+    }
+
+    /* =====================================================
+       REVIEW FILTER
+    ===================================================== */
+
+    .review-toolbar {
+      background: var(--paper);
+      padding: 18px;
+      margin-bottom: 18px;
+      border-radius: 7px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .review-toolbar input,
+    .review-toolbar select {
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: white;
+      outline: none;
+    }
+
+    .review-toolbar input {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    /* =====================================================
+       REVIEW GRID
+    ===================================================== */
+
+    .reviews-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .review-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 5px 20px rgba(43,27,20,.05);
+    }
+
+    .review-card.pending {
+      border-left: 4px solid var(--gold);
+    }
+
+    .review-card.approved {
+      border-left: 4px solid var(--green);
+    }
+
+    .review-card.rejected {
+      border-left: 4px solid var(--red);
+    }
+
+    .review-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      align-items: flex-start;
+    }
+
+    .review-name {
+      font-family: Georgia, serif;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .review-date {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .review-stars {
+      color: var(--gold);
+      font-size: 19px;
+      letter-spacing: 2px;
+      margin: 15px 0;
+    }
+
+    .review-text {
+      color: #5f5047;
+      font-size: 14px;
+      line-height: 1.8;
+      margin: 0 0 18px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .review-status {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+
+    .review-status.pending {
+      background: #ead8b6;
+      color: #6b4c19;
+    }
+
+    .review-status.approved {
+      background: #d6e5d1;
+      color: #36542f;
+    }
+
+    .review-status.rejected {
+      background: #ead0cb;
+      color: #703027;
+    }
+
+    .review-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+    }
+
+    .review-actions button {
+      border: 0;
+      border-radius: 4px;
+      padding: 8px 11px;
+      color: white;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .review-actions button:hover {
+      opacity: .82;
+    }
+
+    /* =====================================================
+       NOTIFICATION
+    ===================================================== */
+
+    .notification {
+      position: fixed;
+      right: 25px;
+      bottom: 25px;
+      z-index: 1000;
+      max-width: 400px;
+      padding: 15px 18px;
+      background: var(--coffee);
+      color: white;
+      border-radius: 6px;
+      box-shadow: 0 15px 40px rgba(0,0,0,.2);
+      display: none;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notification.show {
+      display: block;
+    }
+
+    .notification.success {
+      border-left: 4px solid var(--green);
+    }
+
+    .notification.error {
+      border-left: 4px solid var(--red);
+    }
+
+    /* =====================================================
+       MOBILE
+    ===================================================== */
+
+    @media (max-width: 1000px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .review-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .reviews-list {
+        grid-template-columns: 1fr;
+      }
+
+      .top {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .review-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .login {
+        padding: 30px 22px;
+      }
+
+      .wrap {
+        padding: 20px 4%;
+      }
+
+      .admin-nav {
+        padding: 0 4%;
+      }
+
+      .admin-tab {
+        padding: 14px 12px;
+      }
+
+      .review-top {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<script>
+  /* =====================================================
+     AUTH
+  ===================================================== */
+
+  let token = localStorage.getItem("ich_token");
+
+  const app = document.getElementById("app");
+
+  let reservations = [];
+  let reviews = [];
+
+  /*
+   * Primary review API routes.
+   *
+   * These are the admin routes your server should expose:
+   *
+   * GET    /api/admin/reviews
+   * PATCH  /api/admin/reviews/:id/status
+   * DELETE /api/admin/reviews/:id
+   *
+   * The old routes are kept as a fallback so the panel
+   * doesn't immediately break if an older server.js is
+   * still running.
+   */
+
+  const REVIEW_API = {
+    list: [
+      "/api/admin/reviews",
+      "/api/reviews/admin"
+    ],
+
+    status: [
+      id => `/api/admin/reviews/${encodeURIComponent(id)}/status`,
+      id => `/api/reviews/${encodeURIComponent(id)}/status`
+    ],
+
+    delete: [
+      id => `/api/admin/reviews/${encodeURIComponent(id)}`,
+      id => `/api/reviews/${encodeURIComponent(id)}`
+    ]
+  };
+
+
+  /* =====================================================
+     GENERIC API ERROR
+  ===================================================== */
+
+  async function readApiResponse(response) {
+
+    const contentType =
+      response.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+
+      return await response.json().catch(() => ({}));
+
+    }
+
+    const text =
+      await response.text().catch(() => "");
+
+    return {
+      error: text || `HTTP ${response.status}`
+    };
+  }
+
+
+  /* =====================================================
+     REVIEW LIST API
+  ===================================================== */
+
+  async function fetchReviewsFromServer() {
+
+    let lastError =
+      "Could not load reviews.";
+
+    for (const url of REVIEW_API.list) {
+
+      try {
+
+        const response =
+          await fetch(url, {
+            method: "GET",
+
+            headers: {
+              Authorization: "Bearer " + token
+            }
+          });
+
+
+        const data =
+          await readApiResponse(response);
+
+
+        /*
+         * If the endpoint doesn't exist, try the next
+         * compatible endpoint.
+         */
+
+        if (response.status === 404) {
+
+          lastError =
+            data.error ||
+            `API endpoint not found: ${url}`;
+
+          continue;
+
+        }
+
+
+        if (response.status === 401) {
+
+          logout();
+          return null;
+
+        }
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.error ||
+            `Could not load reviews. HTTP ${response.status}`
+          );
+
+        }
+
+
+        return data;
+
+      } catch (error) {
+
+        lastError =
+          error.message ||
+          lastError;
+
+      }
+
+    }
+
+
+    throw new Error(lastError);
+
+  }
+
+
+  /* =====================================================
+     REVIEW STATUS API
+  ===================================================== */
+
+  async function updateReviewOnServer(id, status) {
+
+    let lastError =
+      "Could not update review.";
+
+
+    for (const makeUrl of REVIEW_API.status) {
+
+      const url =
+        makeUrl(id);
+
+
+      try {
+
+        const response =
+          await fetch(url, {
+
+            method: "PATCH",
+
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token
+            },
+
+            body: JSON.stringify({
+              status
+            })
+
+          });
+
+
+        const data =
+          await readApiResponse(response);
+
+
+        if (response.status === 404) {
+
+          lastError =
+            data.error ||
+            `API endpoint not found: ${url}`;
+
+          continue;
+
+        }
+
+
+        if (response.status === 401) {
+
+          logout();
+          return null;
+
+        }
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.error ||
+            `Could not update review. HTTP ${response.status}`
+          );
+
+        }
+
+
+        return data;
+
+      } catch (error) {
+
+        lastError =
+          error.message ||
+          lastError;
+
+      }
+
+    }
+
+
+    throw new Error(lastError);
+
+  }
+
+
+  /* =====================================================
+     REVIEW DELETE API
+  ===================================================== */
+
+  async function deleteReviewOnServer(id) {
+
+    let lastError =
+      "Could not delete review.";
+
+
+    for (const makeUrl of REVIEW_API.delete) {
+
+      const url =
+        makeUrl(id);
+
+
+      try {
+
+        const response =
+          await fetch(url, {
+
+            method: "DELETE",
+
+            headers: {
+              Authorization: "Bearer " + token
+            }
+
+          });
+
+
+        const data =
+          await readApiResponse(response);
+
+
+        if (response.status === 404) {
+
+          lastError =
+            data.error ||
+            `API endpoint not found: ${url}`;
+
+          continue;
+
+        }
+
+
+        if (response.status === 401) {
+
+          logout();
+          return null;
+
+        }
+
+
+        if (!response.ok) {
+
+          throw new Error(
+            data.error ||
+            `Could not delete review. HTTP ${response.status}`
+          );
+
+        }
+
+
+        return data;
+
+      } catch (error) {
+
+        lastError =
+          error.message ||
+          lastError;
+
+      }
+
+    }
+
+
+    throw new Error(lastError);
+
+  }
+
+
+  /* =====================================================
+     LOGIN
+  ===================================================== */
+
+  function login() {
+
+    app.innerHTML = `
+
+      <div class="login-page">
+
+        <div class="login">
+
+          <small>
+            INDIAN COFFEE HOUSE — REWA
+          </small>
+
+          <h1>
+            Restaurant Admin
+          </h1>
+
+          <input
+            id="email"
+            type="email"
+            placeholder="Admin email"
+            autocomplete="username"
+          >
+
+          <input
+            id="password"
+            type="password"
+            placeholder="Password"
+            autocomplete="current-password"
+          >
+
+          <button
+            class="btn"
+            id="loginBtn"
+            onclick="doLogin()"
+          >
+            LOGIN
+          </button>
+
+          <p id="err"></p>
+
+        </div>
+
+      </div>
+
+    `;
+
+
+    document
+      .getElementById("password")
+      .addEventListener("keydown", e => {
+
+        if (e.key === "Enter") {
+          doLogin();
+        }
+
+      });
+
+  }
+
+
+  /* =====================================================
+     LOGIN REQUEST
+  ===================================================== */
+
+  async function doLogin() {
+
+    const email =
+      document
+        .getElementById("email")
+        .value
+        .trim();
+
+
+    const password =
+      document
+        .getElementById("password")
+        .value;
+
+
+    const err =
+      document.getElementById("err");
+
+
+    const btn =
+      document.getElementById("loginBtn");
+
+
+    err.textContent = "";
+
+
+    if (!email || !password) {
+
+      err.textContent =
+        "Enter your email and password.";
+
+      return;
+
+    }
+
+
+    btn.disabled = true;
+    btn.textContent = "LOGGING IN...";
+
+
+    try {
+
+      const response =
+        await fetch("/api/login", {
+
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            email,
+            password
+          })
+
+        });
+
+
+      const result =
+        await readApiResponse(response);
+
+
+      if (!response.ok) {
+
+        err.textContent =
+          result.error ||
+          "Login failed.";
+
+        return;
+
+      }
+
+
+      token =
+        result.token;
+
+
+      if (!token) {
+
+        throw new Error(
+          "Server did not return an authentication token."
+        );
+
+      }
+
+
+      localStorage.setItem(
+        "ich_token",
+        token
+      );
+
+
+      dashboard();
+
+    } catch (error) {
+
+      console.error(error);
+
+      err.textContent =
+        error.message ||
+        "Could not connect to server.";
+
+    } finally {
+
+      btn.disabled = false;
+      btn.textContent = "LOGIN";
+
+    }
+
+  }
+
+
+  /* =====================================================
+     DASHBOARD
+  ===================================================== */
+
+  async function dashboard() {
+
+    app.innerHTML = `
+
+      <header class="top">
+
+        <div>
+
+          <h1>
+            Indian Coffee House
+          </h1>
+
+          <small>
+            Rewa — Restaurant Admin
+          </small>
+
+        </div>
+
+        <button
+          class="btn logout"
+          onclick="logout()"
+        >
+          LOGOUT
+        </button>
+
+      </header>
+
+
+      <nav class="admin-nav">
+
+        <button
+          class="admin-tab active"
+          id="reservationsTab"
+          onclick="showSection('reservations')"
+        >
+          Reservations
+        </button>
+
+        <button
+          class="admin-tab"
+          id="reviewsTab"
+          onclick="showSection('reviews')"
+        >
+          Reviews
+        </button>
+
+      </nav>
+
+
+      <main class="wrap">
+
+        <!-- =================================================
+             RESERVATIONS SECTION
+        ================================================= -->
+
+        <section
+          class="admin-section active"
+          id="reservationsSection"
+        >
+
+          <section class="stats">
+
+            <div class="card">
+              <b id="total">0</b>
+              <span>Total Reservations</span>
+            </div>
+
+            <div class="card">
+              <b id="pending">0</b>
+              <span>Pending</span>
+            </div>
+
+            <div class="card">
+              <b id="confirmed">0</b>
+              <span>Confirmed</span>
+            </div>
+
+            <div class="card">
+              <b id="cancelled">0</b>
+              <span>Cancelled</span>
+            </div>
+
+            <div class="card">
+              <b id="completed">0</b>
+              <span>Completed</span>
+            </div>
+
+          </section>
+
+
+          <section class="toolbar">
+
+            <input
+              id="search"
+              placeholder="Search name, phone or email..."
+              oninput="filterReservations()"
+            >
+
+            <select
+              id="filter"
+              onchange="filterReservations()"
+            >
+
+              <option value="all">
+                All status
+              </option>
+
+              <option value="pending">
+                Pending
+              </option>
+
+              <option value="confirmed">
+                Confirmed
+              </option>
+
+              <option value="cancelled">
+                Cancelled
+              </option>
+
+              <option value="completed">
+                Completed
+              </option>
+
+            </select>
+
+            <button
+              class="btn"
+              onclick="loadReservations()"
+            >
+              🔄 Refresh
+            </button>
+
+          </section>
+
+
+          <section class="table">
+
+            <div class="row header-row">
+
+              <b>Customer</b>
+              <b>Email</b>
+              <b>Phone</b>
+              <b>Date</b>
+              <b>Time</b>
+              <b>Guests</b>
+              <b>Actions</b>
+
+            </div>
+
+            <div id="rows"></div>
+
+          </section>
+
+        </section>
+
+
+        <!-- =================================================
+             REVIEWS SECTION
+        ================================================= -->
+
+        <section
+          class="admin-section"
+          id="reviewsSection"
+        >
+
+          <section class="review-stats">
+
+            <div class="review-stat">
+
+              <b id="reviewTotal">
+                0
+              </b>
+
+              <span>
+                Total Reviews
+              </span>
+
+            </div>
+
+
+            <div class="review-stat">
+
+              <b id="reviewAverage">
+                0.0
+              </b>
+
+              <div
+                class="rating-stars"
+                id="reviewAverageStars"
+              >
+                ☆☆☆☆☆
+              </div>
+
+              <span>
+                Average Rating
+              </span>
+
+            </div>
+
+
+            <div class="review-stat">
+
+              <b id="reviewPending">
+                0
+              </b>
+
+              <span>
+                Pending Approval
+              </span>
+
+            </div>
+
+
+            <div class="review-stat">
+
+              <b id="reviewApproved">
+                0
+              </b>
+
+              <span>
+                Approved Reviews
+              </span>
+
+            </div>
+
+          </section>
+
+
+          <section class="review-toolbar">
+
+            <input
+              id="reviewSearch"
+              placeholder="Search reviewer or review..."
+              oninput="filterReviews()"
+            >
+
+
+            <select
+              id="reviewFilter"
+              onchange="filterReviews()"
+            >
+
+              <option value="all">
+                All reviews
+              </option>
+
+              <option value="pending">
+                Pending
+              </option>
+
+              <option value="approved">
+                Approved
+              </option>
+
+              <option value="rejected">
+                Rejected
+              </option>
+
+            </select>
+
+
+            <select
+              id="ratingFilter"
+              onchange="filterReviews()"
+            >
+
+              <option value="all">
+                All ratings
+              </option>
+
+              <option value="5">
+                ⭐⭐⭐⭐⭐
+              </option>
+
+              <option value="4">
+                ⭐⭐⭐⭐
+              </option>
+
+              <option value="3">
+                ⭐⭐⭐
+              </option>
+
+              <option value="2">
+                ⭐⭐
+              </option>
+
+              <option value="1">
+                ⭐
+              </option>
+
+            </select>
+
+
+            <button
+              class="btn"
+              onclick="loadReviews()"
+            >
+              🔄 Refresh Reviews
+            </button>
+
+          </section>
+
+
+          <section
+            class="reviews-list"
+            id="reviewsList"
+          >
+
+            <div class="empty">
+
+              <h2>
+                Loading reviews...
+              </h2>
+
+            </div>
+
+          </section>
+
+        </section>
+
+      </main>
+
+
+      <div
+        class="notification"
+        id="notification"
+      ></div>
+
+    `;
+
+
+    await loadReservations();
+
+  }
+
+
+  /* =====================================================
+     SECTION SWITCHING
+  ===================================================== */
+
+  async function showSection(section) {
+
+    document
+      .querySelectorAll(".admin-section")
+      .forEach(el => {
+
+        el.classList.remove("active");
+
+      });
+
+
+    document
+      .querySelectorAll(".admin-tab")
+      .forEach(el => {
+
+        el.classList.remove("active");
+
+      });
+
+
+    if (section === "reservations") {
+
+      document
+        .getElementById("reservationsSection")
+        .classList.add("active");
+
+
+      document
+        .getElementById("reservationsTab")
+        .classList.add("active");
+
+    }
+
+
+    if (section === "reviews") {
+
+      document
+        .getElementById("reviewsSection")
+        .classList.add("active");
+
+
+      document
+        .getElementById("reviewsTab")
+        .classList.add("active");
+
+
+      await loadReviews();
+
+    }
+
+  }
+
+
+  /* =====================================================
+     RESERVATIONS
+  ===================================================== */
+
+  async function loadReservations() {
+
+    const rows =
+      document.getElementById("rows");
+
+
+    if (!rows) return;
+
+
+    rows.innerHTML = `
+
+      <div class="empty">
+        Loading reservations...
+      </div>
+
+    `;
+
+
+    try {
+
+      const response =
+        await fetch("/api/reservations", {
+
+          headers: {
+            Authorization:
+              "Bearer " + token
+          }
+
+        });
+
+
+      if (response.status === 401) {
+
+        logout();
+        return;
+
+      }
+
+
+      const data =
+        await readApiResponse(response);
+
+
+      if (!response.ok) {
+
+        throw new Error(
+          data.error ||
+          "Failed to load reservations."
+        );
+
+      }
+
+
+      reservations =
+        Array.isArray(data)
+          ? data
+          : data.reservations || [];
+
+
+      updateStats();
+
+      filterReservations();
+
+    } catch (error) {
+
+      console.error(error);
+
+      rows.innerHTML = `
+
+        <div class="empty">
+
+          <h2>
+            Unable to load reservations
+          </h2>
+
+          <p>
+            ${esc(error.message)}
+          </p>
+
+        </div>
+
+      `;
+
+    }
+
+  }
+
+
+  /* =====================================================
+     RESERVATION STATS
+  ===================================================== */
+
+  function updateStats() {
+
+    document.getElementById("total").textContent =
+      reservations.length;
+
+
+    document.getElementById("pending").textContent =
+      reservations.filter(
+        r => r.status === "pending"
+      ).length;
+
+
+    document.getElementById("confirmed").textContent =
+      reservations.filter(
+        r => r.status === "confirmed"
+      ).length;
+
+
+    document.getElementById("cancelled").textContent =
+      reservations.filter(
+        r => r.status === "cancelled"
+      ).length;
+
+
+    document.getElementById("completed").textContent =
+      reservations.filter(
+        r => r.status === "completed"
+      ).length;
+
+  }
+
+
+  /* =====================================================
+     RESERVATION SEARCH / FILTER
+  ===================================================== */
+
+  function filterReservations() {
+
+    const search =
+      (
+        document
+          .getElementById("search")
+          ?.value || ""
+      )
+      .toLowerCase()
+      .trim();
+
+
+    const filter =
+      document
+        .getElementById("filter")
+        ?.value || "all";
+
+
+    const data =
+      reservations.filter(r => {
+
+        const matchesSearch =
+          !search ||
+
+          String(r.name || "")
+            .toLowerCase()
+            .includes(search) ||
+
+          String(r.email || "")
+            .toLowerCase()
+            .includes(search) ||
+
+          String(r.phone || "")
+            .toLowerCase()
+            .includes(search);
+
+
+        const matchesStatus =
+          filter === "all" ||
+          r.status === filter;
+
+
+        return (
+          matchesSearch &&
+          matchesStatus
+        );
+
+      });
+
+
+    renderReservations(data);
+
+  }
+
+
+  /* =====================================================
+     RENDER RESERVATIONS
+  ===================================================== */
+
+  function renderReservations(data) {
+
+    const rows =
+      document.getElementById("rows");
+
+
+    if (!rows) return;
+
+
+    if (!data.length) {
+
+      rows.innerHTML = `
+
+        <div class="empty">
+
+          <h2>
+            No reservations found
+          </h2>
+
+          <p>
+            Try changing your search or filter.
+          </p>
+
+        </div>
+
+      `;
+
+      return;
+
+    }
+
+
+    rows.innerHTML =
+      data
+        .map(r => `
+
+          <div class="row">
+
+            <div>
+
+              <div class="customer-name">
+                ${esc(r.name)}
+              </div>
+
+              <span class="status ${esc(r.status)}">
+                ${esc(r.status)}
+              </span>
+
+            </div>
+
+
+            <div class="email">
+              ${esc(r.email)}
+            </div>
+
+
+            <div class="phone">
+              ${esc(r.phone)}
+            </div>
+
+
+            <div>
+              ${esc(
+                r.date ||
+                r.reservation_date
+              )}
+            </div>
+
+
+            <div>
+              ${esc(
+                r.time ||
+                r.reservation_time
+              )}
+            </div>
+
+
+            <div>
+              ${esc(r.guests)}
+            </div>
+
+
+            <div class="actions">
+
+              <button
+                class="green"
+                onclick="changeStatus('${esc(r.id)}','confirmed')"
+              >
+                Confirm
+              </button>
+
+
+              <button
+                class="red"
+                onclick="changeStatus('${esc(r.id)}','cancelled')"
+              >
+                Cancel
+              </button>
+
+
+              <button
+                class="gray"
+                onclick="changeStatus('${esc(r.id)}','completed')"
+              >
+                Done
+              </button>
+
+
+              <button
+                class="red"
+                onclick="deleteReservation('${esc(r.id)}')"
+              >
+                🗑 Delete
+              </button>
+
+            </div>
+
+          </div>
+
+        `)
+        .join("");
+
+  }
+
+
+  /* =====================================================
+     CHANGE RESERVATION STATUS
+  ===================================================== */
+
+  async function changeStatus(id, status) {
+
+    const reservation =
+      reservations.find(
+        r => String(r.id) === String(id)
+      );
+
+
+    if (!reservation) return;
+
+
+    const message =
+      status === "confirmed"
+
+        ? `Confirm reservation for ${reservation.name}?\n\nA confirmation email will be sent.`
+
+        : status === "cancelled"
+
+          ? `Cancel reservation for ${reservation.name}?\n\nA cancellation email will be sent.`
+
+          : `Mark reservation for ${reservation.name} as completed?`;
+
+
+    if (!confirm(message)) return;
+
+
+    try {
+
+      const response =
+        await fetch(
+          `/api/reservations/${encodeURIComponent(id)}/status`,
+          {
+
+            method: "PATCH",
+
+            headers: {
+
+              "Content-Type":
+                "application/json",
+
+              Authorization:
+                "Bearer " + token
+
+            },
+
+            body: JSON.stringify({
+              status
+            })
+
+          }
+        );
+
+
+      if (response.status === 401) {
+
+        logout();
+        return;
+
+      }
+
+
+      const result =
+        await readApiResponse(response);
+
+
+      if (!response.ok) {
+
+        alert(
+          result.error ||
+          "Could not update reservation."
+        );
+
+        return;
+
+      }
+
+
+      showNotification(
+        "Reservation updated successfully.",
+        "success"
+      );
+
+
+      await loadReservations();
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Could not connect to server."
+      );
+
+    }
+
+  }
+
+
+  /* =====================================================
+     DELETE RESERVATION
+  ===================================================== */
+
+  async function deleteReservation(id) {
+
+    const reservation =
+      reservations.find(
+        r => String(r.id) === String(id)
+      );
+
+
+    if (!reservation) return;
+
+
+    const confirmed =
+      confirm(
+
+        `⚠️ DELETE RESERVATION?\n\n` +
+
+        `Customer: ${reservation.name}\n` +
+
+        `Date: ${
+          reservation.date ||
+          reservation.reservation_date
+        }\n` +
+
+        `Time: ${
+          reservation.time ||
+          reservation.reservation_time
+        }\n\n` +
+
+        `This cannot be undone.`
+
+      );
+
+
+    if (!confirmed) return;
+
+
+    try {
+
+      const response =
+        await fetch(
+          `/api/reservations/${encodeURIComponent(id)}`,
+          {
+
+            method: "DELETE",
+
+            headers: {
+
+              Authorization:
+                "Bearer " + token
+
+            }
+
+          }
+        );
+
+
+      if (response.status === 401) {
+
+        logout();
+        return;
+
+      }
+
+
+      const result =
+        await readApiResponse(response);
+
+
+      if (!response.ok) {
+
+        alert(
+          result.error ||
+          "Could not delete reservation."
+        );
+
+        return;
+
+      }
+
+
+      showNotification(
+        "Reservation deleted.",
+        "success"
+      );
+
+
+      await loadReservations();
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Server connection failed."
+      );
+
+    }
+
+  }
+
+
+  /* =====================================================
+     LOAD REVIEWS
+  ===================================================== */
+
+  async function loadReviews() {
+
+    const list =
+      document.getElementById("reviewsList");
+
+
+    if (!list) return;
+
+
+    list.innerHTML = `
+
+      <div class="empty">
+
+        <h2>
+          Loading reviews...
+        </h2>
+
+      </div>
+
+    `;
+
+
+    try {
+
+      const data =
+        await fetchReviewsFromServer();
+
+
+      if (data === null) {
+        return;
+      }
+
+
+      /*
+       * Supports:
+       *
+       * [...]
+       *
+       * {
+       *   reviews: [...]
+       * }
+       *
+       * {
+       *   data: [...]
+       * }
+       */
+
+      if (Array.isArray(data)) {
+
+        reviews = data;
+
+      } else if (Array.isArray(data.reviews)) {
+
+        reviews = data.reviews;
+
+      } else if (Array.isArray(data.data)) {
+
+        reviews = data.data;
+
+      } else {
+
+        reviews = [];
+
+      }
+
+
+      updateReviewStats();
+
+      filterReviews();
+
+    } catch (error) {
+
+      console.error(
+        "Could not load reviews:",
+        error
+      );
+
+
+      list.innerHTML = `
+
+        <div class="empty api-error">
+
+          <h2>
+            Unable to load reviews
+          </h2>
+
+          <p>
+            ${esc(error.message)}
+          </p>
+
+          <p>
+            The admin panel tried:
+            <br>
+            <code>/api/admin/reviews</code>
+            <br>
+            and the older:
+            <br>
+            <code>/api/reviews/admin</code>
+          </p>
+
+          <button
+            class="btn"
+            onclick="loadReviews()"
+          >
+            🔄 Try Again
+          </button>
+
+        </div>
+
+      `;
+
+    }
+
+  }
+
+
+  /* =====================================================
+     REVIEW STATISTICS
+  ===================================================== */
+
+  function updateReviewStats() {
+
+    const total =
+      reviews.length;
+
+
+    const pending =
+      reviews.filter(
+        r => getReviewStatus(r) === "pending"
+      ).length;
+
+
+    const approved =
+      reviews.filter(
+        r => getReviewStatus(r) === "approved"
+      ).length;
+
+
+    const approvedReviews =
+      reviews.filter(
+        r => getReviewStatus(r) === "approved"
+      );
+
+
+    let average = 0;
+
+
+    if (approvedReviews.length) {
+
+      average =
+        approvedReviews.reduce(
+          (sum, r) =>
+            sum + Number(r.rating || 0),
+          0
+        ) /
+        approvedReviews.length;
+
+    }
+
+
+    document.getElementById(
+      "reviewTotal"
+    ).textContent =
+      total;
+
+
+    document.getElementById(
+      "reviewPending"
+    ).textContent =
+      pending;
+
+
+    document.getElementById(
+      "reviewApproved"
+    ).textContent =
+      approved;
+
+
+    document.getElementById(
+      "reviewAverage"
+    ).textContent =
+      average.toFixed(1);
+
+
+    document.getElementById(
+      "reviewAverageStars"
+    ).textContent =
+      makeStars(
+        Math.round(average)
+      );
+
+  }
+
+
+  /* =====================================================
+     REVIEW STATUS
+  ===================================================== */
+
+  function getReviewStatus(review) {
+
+    return String(
+      review.status ||
+      "pending"
+    ).toLowerCase();
+
+  }
+
+
+  /* =====================================================
+     REVIEW FILTER
+  ===================================================== */
+
+  function filterReviews() {
+
+    const search =
+      (
+        document
+          .getElementById("reviewSearch")
+          ?.value || ""
+      )
+      .toLowerCase()
+      .trim();
+
+
+    const statusFilter =
+      document
+        .getElementById("reviewFilter")
+        ?.value || "all";
+
+
+    const ratingFilter =
+      document
+        .getElementById("ratingFilter")
+        ?.value || "all";
+
+
+    const filtered =
+      reviews.filter(review => {
+
+        const name =
+          String(
+            review.name || ""
+          )
+          .toLowerCase();
+
+
+        const text =
+          String(
+            review.review ||
+            review.text ||
+            ""
+          )
+          .toLowerCase();
+
+
+        const status =
+          getReviewStatus(review);
+
+
+        const rating =
+          String(
+            review.rating || ""
+          );
+
+
+        const matchesSearch =
+          !search ||
+          name.includes(search) ||
+          text.includes(search);
+
+
+        const matchesStatus =
+          statusFilter === "all" ||
+          status === statusFilter;
+
+
+        const matchesRating =
+          ratingFilter === "all" ||
+          rating === ratingFilter;
+
+
+        return (
+          matchesSearch &&
+          matchesStatus &&
+          matchesRating
+        );
+
+      });
+
+
+    renderReviews(filtered);
+
+  }
+
+
+  /* =====================================================
+     RENDER REVIEWS
+  ===================================================== */
+
+  function renderReviews(data) {
+
+    const list =
+      document.getElementById(
+        "reviewsList"
+      );
+
+
+    if (!list) return;
+
+
+    if (!data.length) {
+
+      list.innerHTML = `
+
+        <div class="empty">
+
+          <h2>
+            No reviews found
+          </h2>
+
+          <p>
+            Try changing your filters.
+          </p>
+
+        </div>
+
+      `;
+
+      return;
+
+    }
+
+
+    list.innerHTML =
+      data
+        .map(review => {
+
+          const id =
+            review.id;
+
+
+          const name =
+            review.name ||
+            "Anonymous";
+
+
+          const text =
+            review.review ||
+            review.text ||
+            "";
+
+
+          const rating =
+            Number(
+              review.rating || 0
+            );
+
+
+          const status =
+            getReviewStatus(review);
+
+
+          const date =
+            review.created_at ||
+            review.createdAt ||
+            review.date ||
+            "";
+
+
+          return `
+
+            <article
+              class="review-card ${esc(status)}"
+            >
+
+              <div class="review-top">
+
+                <div>
+
+                  <div class="review-name">
+                    ${esc(name)}
+                  </div>
+
+                  ${
+                    date
+                      ? `
+                        <div class="review-date">
+                          ${formatDate(date)}
+                        </div>
+                      `
+                      : ""
+                  }
+
+                </div>
+
+
+                <span
+                  class="review-status ${esc(status)}"
+                >
+                  ${esc(status)}
+                </span>
+
+              </div>
+
+
+              <div class="review-stars">
+                ${makeStars(rating)}
+              </div>
+
+
+              <p class="review-text">
+                ${esc(text)}
+              </p>
+
+
+              <div class="review-actions">
+
+                ${
+                  status !== "approved"
+                    ? `
+                      <button
+                        class="green"
+                        onclick="changeReviewStatus('${esc(id)}','approved')"
+                      >
+                        ✓ Approve
+                      </button>
+                    `
+                    : ""
+                }
+
+
+                ${
+                  status !== "rejected"
+                    ? `
+                      <button
+                        class="gray"
+                        onclick="changeReviewStatus('${esc(id)}','rejected')"
+                      >
+                        ✕ Reject
+                      </button>
+                    `
+                    : ""
+                }
+
+
+                ${
+                  status !== "pending"
+                    ? `
+                      <button
+                        class="gold"
+                        onclick="changeReviewStatus('${esc(id)}','pending')"
+                      >
+                        ↺ Pending
+                      </button>
+                    `
+                    : ""
+                }
+
+
+                <button
+                  class="red"
+                  onclick="deleteReview('${esc(id)}')"
+                >
+                  🗑 Delete
+                </button>
+
+              </div>
+
+            </article>
+
+          `;
+
+        })
+        .join("");
+
+  }
+
+
+  /* =====================================================
+     CHANGE REVIEW STATUS
+  ===================================================== */
+
+  async function changeReviewStatus(
+    id,
+    status
+  ) {
+
+    const review =
+      reviews.find(
+        r => String(r.id) === String(id)
+      );
+
+
+    if (!review) return;
+
+
+    const name =
+      review.name ||
+      "this customer";
+
+
+    let message;
+
+
+    if (status === "approved") {
+
+      message =
+        `Approve the review from ${name}?\n\n` +
+        `It will become visible on the customer website.`;
+
+    } else if (status === "rejected") {
+
+      message =
+        `Reject the review from ${name}?\n\n` +
+        `It will not appear on the customer website.`;
+
+    } else {
+
+      message =
+        `Move the review from ${name} back to pending?`;
+
+    }
+
+
+    if (!confirm(message)) {
+      return;
+    }
+
+
+    try {
+
+      const result =
+        await updateReviewOnServer(
+          id,
+          status
+        );
+
+
+      if (result === null) {
+        return;
+      }
+
+
+      showNotification(
+        status === "approved"
+          ? "Review approved and published."
+          : status === "rejected"
+            ? "Review rejected."
+            : "Review moved to pending.",
+        "success"
+      );
+
+
+      await loadReviews();
+
+    } catch (error) {
+
+      console.error(error);
+
+      showNotification(
+        error.message ||
+        "Could not update review.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =====================================================
+     DELETE REVIEW
+  ===================================================== */
+
+  async function deleteReview(id) {
+
+    const review =
+      reviews.find(
+        r => String(r.id) === String(id)
+      );
+
+
+    if (!review) return;
+
+
+    const name =
+      review.name ||
+      "Anonymous";
+
+
+    const confirmed =
+      confirm(
+
+        `⚠️ DELETE REVIEW?\n\n` +
+
+        `Customer: ${name}\n` +
+
+        `Rating: ${review.rating}/5\n\n` +
+
+        `This cannot be undone.`
+
+      );
+
+
+    if (!confirmed) return;
+
+
+    try {
+
+      const result =
+        await deleteReviewOnServer(id);
+
+
+      if (result === null) {
+        return;
+      }
+
+
+      showNotification(
+        "Review deleted.",
+        "success"
+      );
+
+
+      await loadReviews();
+
+    } catch (error) {
+
+      console.error(error);
+
+      showNotification(
+        error.message ||
+        "Could not delete review.",
+        "error"
+      );
+
+    }
+
+  }
+
+
+  /* =====================================================
+     STAR DISPLAY
+  ===================================================== */
+
+  function makeStars(rating) {
+
+    const number =
+      Math.max(
+        0,
+        Math.min(
+          5,
+          Math.round(
+            Number(rating) || 0
+          )
+        )
+      );
+
+
+    return (
+      "★".repeat(number) +
+      "☆".repeat(5 - number)
+    );
+
+  }
+
+
+  /* =====================================================
+     DATE FORMAT
+  ===================================================== */
+
+  function formatDate(value) {
+
+    if (!value) return "";
+
+
+    const date =
+      new Date(value);
+
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+
+      return esc(value);
+
+    }
+
+
+    return date.toLocaleDateString(
+      "en-IN",
+      {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      }
+    );
+
+  }
+
+
+  /* =====================================================
+     NOTIFICATION
+  ===================================================== */
+
+  function showNotification(
+    message,
+    type = "success"
+  ) {
+
+    const notification =
+      document.getElementById(
+        "notification"
+      );
+
+
+    if (!notification) return;
+
+
+    notification.textContent =
+      message;
+
+
+    notification.className =
+      `notification show ${type}`;
+
+
+    setTimeout(() => {
+
+      notification.classList.remove(
+        "show"
+      );
+
+    }, 4000);
+
+  }
+
+
+  /* =====================================================
+     LOGOUT
+  ===================================================== */
+
+  function logout() {
+
+    localStorage.removeItem(
+      "ich_token"
+    );
+
+
+    token = null;
+
+
+    login();
+
+  }
+
+
+  /* =====================================================
+     ESCAPE HTML
+  ===================================================== */
+
+  function esc(value) {
+
+    return String(
+      value ?? ""
+    )
+      .replace(
+        /[&<>"']/g,
+        c => ({
+
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+
+        }[c])
+      );
+
+  }
+
+
+  /* =====================================================
+     START
+  ===================================================== */
+
+  if (token) {
+
+    dashboard();
+
+  } else {
+
+    login();
+
+  }
+
+</script>
+
+</body>
+</html>
+
