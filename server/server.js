@@ -845,18 +845,26 @@ app.post(
       const reservation =
         result.rows[0];
 
-      /* ADMIN EMAIL */
+    /* RESPOND TO CUSTOMER IMMEDIATELY */
 
-      try {
-        await sendAdminNewReservationEmail(
-          reservation
-        );
-      } catch (emailError) {
-        console.error(
-          "ADMIN EMAIL ERROR:",
-          emailError
-        );
-      }
+res.status(201).json({
+  success: true,
+  message: "Reservation request received.",
+  reservation: {
+    id: reservation.id,
+    status: reservation.status
+  }
+});
+
+/* SEND ADMIN EMAIL IN BACKGROUND */
+
+sendAdminNewReservationEmail(reservation)
+  .catch((emailError) => {
+    console.error(
+      "ADMIN EMAIL ERROR:",
+      emailError
+    );
+  });
 
       res.status(201).json({
         success: true,
