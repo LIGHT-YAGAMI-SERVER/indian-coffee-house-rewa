@@ -27,12 +27,13 @@ button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!impo
 'use strict';
 const $=id=>document.getElementById(id);
 let token=localStorage.getItem('ich_token')||'',reservations=[],reviews=[],toastTimer;
+let autoRefreshTimer=null,reservationsLoading=false,reviewsLoading=false;
 const reviewEndpoints={list:['/api/admin/reviews','/api/reviews/admin'],status:['/api/admin/reviews/{id}/status','/api/reviews/{id}/status'],del:['/api/admin/reviews/{id}','/api/reviews/{id}']};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function responseData(r){const type=r.headers.get('content-type')||'';if(type.includes('json'))return r.json().catch(()=>({}));return{error:await r.text().catch(()=>`HTTP ${r.status}`)}}
 function headers(extra={}){return{...extra,Authorization:'Bearer '+token}}
 function notify(message,type='success'){const el=$('toast');if(!el)return;el.textContent=message;el.className='toast show '+type;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4000)}
-function logout(){localStorage.removeItem('ich_token');token='';login()}
+function logout(){if(autoRefreshTimer){clearInterval(autoRefreshTimer);autoRefreshTimer=null}localStorage.removeItem('ich_token');token='';login()}
 function login(){
  document.body.classList.remove('dark');
  $('app').innerHTML=`<main class="login-page"><section class="login"><div class="brand">ICH</div><div class="eyebrow">INDIAN COFFEE HOUSE · REWA</div><h1>Welcome back.</h1><p class="sub">Sign in to manage reservations and customer reviews.</p><div class="field"><label for="email">Admin email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div><button id="loginBtn" class="btn block">SIGN IN TO DASHBOARD</button><p id="loginError" class="error"></p></section></main>`;
@@ -60,7 +61,15 @@ function dashboard(){
  $('deleteSelectedReservations').onclick=deleteSelectedReservations;$('deleteAllReservations').onclick=deleteAllReservations;
  $('reviewSearch').addEventListener('input',filterReviews);$('reviewFilter').addEventListener('change',filterReviews);$('ratingFilter').addEventListener('change',filterReviews);$('selectAllReviews').onchange=e=>selectAll('review',e.target.checked);
  $('refreshReviews').onclick=loadReviews;$('exportReviews').onclick=exportReviews;$('approveSelected').onclick=()=>bulkReviewStatus('approved');$('rejectSelected').onclick=()=>bulkReviewStatus('rejected');$('deleteSelectedReviews').onclick=deleteSelectedReviews;$('deleteAllReviews').onclick=deleteAllReviews;
- loadReservations();loadReviews(true);
+ loadReservations();loadReviews(true);startAutoRefresh();
+}
+function startAutoRefresh(){
+ if(autoRefreshTimer)clearInterval(autoRefreshTimer);
+ autoRefreshTimer=setInterval(()=>{
+  if(!token||document.visibilityState!=='visible')return;
+  loadReservations(true);
+  loadReviews(true);
+ },5000);
 }
 function showSection(page){
  document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
@@ -75,14 +84,17 @@ function dateOf(r){return String(r.date||r.reservation_date||'').slice(0,10)}
 function statusOf(r){return String(r.status||'pending').toLowerCase()}
 function formatDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?esc(v):d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
 function activity(message){let a=[];try{a=JSON.parse(localStorage.getItem('ich_admin_activity')||'[]')}catch{}a.unshift({message,time:new Date().toISOString()});localStorage.setItem('ich_admin_activity',JSON.stringify(a.slice(0,8)));const el=$('activityList');if(el)el.innerHTML=a.map(x=>`<p>• ${esc(x.message)} <small>${formatDate(x.time)}</small></p>`).join('')}
-async function loadReservations(){
- const rows=$('rows');if(!rows)return;rows.innerHTML='<tr><td colspan="9" class="empty">Loading reservations…</td></tr>';
+async function loadReservations(silent=false){
+ const rows=$('rows');if(!rows||reservationsLoading||!token)return;reservationsLoading=true;
+ if(!silent)rows.innerHTML='<tr><td colspan="9" class="empty">Loading reservations…</td></tr>';
  try{
   const r=await fetch('/api/reservations',{headers:headers()});if(r.status===401){logout();return}
   const d=await responseData(r);if(!r.ok)throw Error(d.error||`Could not load reservations (HTTP ${r.status}).`);
   reservations=Array.isArray(d)?d:Array.isArray(d.reservations)?d.reservations:[];
   updateReservationStats();filterReservations();updateOverview();
- }catch(e){const target=$('rows');if(target)target.innerHTML=`<tr><td colspan="9" class="empty"><strong>Unable to load reservations</strong>${esc(e.message||'Unknown error')}</td></tr>`;notify(e.message||'Unable to load reservations.','error')}
+ }catch(e){
+  if(!silent){const target=$('rows');if(target)target.innerHTML=`<tr><td colspan="9" class="empty"><strong>Unable to load reservations</strong>${esc(e.message||'Unknown error')}</td></tr>`;notify(e.message||'Unable to load reservations.','error')}
+ }finally{reservationsLoading=false}
 }
 function updateReservationStats(){
  const counts={total:reservations.length,pending:0,confirmed:0,cancelled:0,completed:0};
@@ -122,7 +134,13 @@ async function deleteSelectedReservations(){const ids=selectedIds('reservation')
 async function deleteAllReservations(){if(!reservations.length)return notify('There are no reservations to delete.','error');if(prompt(`This permanently deletes all ${reservations.length} reservations. Type DELETE to continue.`)!=='DELETE')return;const result=await deleteIds(id=>`/api/reservations/${encodeURIComponent(id)}`,reservations.map(r=>r.id));if(!result)return;activity(`Delete all reservations: ${result.done}`);notify(`Deleted ${result.done}; ${result.failed} failed.`,result.failed?'error':'success');await loadReservations()}
 function reviewStatus(r){return String(r.status||'pending').toLowerCase()}
 async function reviewRequest(path,options={}){let last='Request failed.';for(const template of path){const url=template.replace('{id}',encodeURIComponent(options.id??''));try{const opts={...options,headers:headers(options.headers||{})};delete opts.id;const r=await fetch(url,opts),d=await responseData(r);if(r.status===401){logout();return null}if(r.status===404){last=d.error||`Not found: ${url}`;continue}if(!r.ok)throw Error(d.error||`HTTP ${r.status}`);return d}catch(e){last=e.message||last}}throw Error(last)}
-async function loadReviews(silent=false){const list=$('reviewsList');if(!list)return;if(!silent)list.innerHTML='<div class="empty">Loading reviews…</div>';try{const d=await reviewRequest(reviewEndpoints.list);if(d===null)return;reviews=Array.isArray(d)?d:Array.isArray(d.reviews)?d.reviews:Array.isArray(d.data)?d.data:[];updateReviewStats();filterReviews();updateOverview()}catch(e){list.innerHTML=`<div class="empty"><strong>Unable to load reviews</strong>${esc(e.message)}<br><br><button class="btn" id="retryReviews">Try again</button></div>`;const retry=$('retryReviews');if(retry)retry.onclick=()=>loadReviews()}}
+async function loadReviews(silent=false){
+ const list=$('reviewsList');if(!list||reviewsLoading||!token)return;reviewsLoading=true;
+ if(!silent)list.innerHTML='<div class="empty">Loading reviews…</div>';
+ try{const d=await reviewRequest(reviewEndpoints.list);if(d===null)return;reviews=Array.isArray(d)?d:Array.isArray(d.reviews)?d.reviews:Array.isArray(d.data)?d.data:[];updateReviewStats();filterReviews();updateOverview()}
+ catch(e){if(!silent){list.innerHTML=`<div class="empty"><strong>Unable to load reviews</strong>${esc(e.message)}<br><br><button class="btn" id="retryReviews">Try again</button></div>`;const retry=$('retryReviews');if(retry)retry.onclick=()=>loadReviews()}}
+ finally{reviewsLoading=false}
+}
 function updateReviewStats(){const approved=reviews.filter(r=>reviewStatus(r)==='approved'),pending=reviews.filter(r=>reviewStatus(r)==='pending'),avg=approved.length?approved.reduce((s,r)=>s+Number(r.rating||0),0)/approved.length:0;[['reviewTotal',reviews.length],['reviewPending',pending.length],['reviewApproved',approved.length],['reviewAverage',avg.toFixed(1)]].forEach(([id,v])=>{if($(id))$(id).textContent=v});if($('reviewStars'))$('reviewStars').textContent='★'.repeat(Math.round(avg))+'☆'.repeat(5-Math.round(avg))}
 function filterReviews(){const q=($('reviewSearch')?.value||'').toLowerCase().trim(),s=$('reviewFilter')?.value||'all',rating=$('ratingFilter')?.value||'all';renderReviews(reviews.filter(r=>(!q||String(r.name||'').toLowerCase().includes(q)||String(r.review||r.text||'').toLowerCase().includes(q))&&(s==='all'||reviewStatus(r)===s)&&(rating==='all'||String(r.rating||'')===rating)))}
 function renderReviews(data){const list=$('reviewsList');if(!list)return;if(!data.length){list.innerHTML='<div class="empty"><strong>No reviews found</strong>Try changing your filters.</div>';if($('selectAllReviews'))$('selectAllReviews').checked=false;updateSelectedCount('review');return}list.innerHTML=data.map(r=>{const s=reviewStatus(r);return`<article class="review-card ${esc(s)}"><div class="reviewtop"><label><input class="review-check" type="checkbox" value="${esc(r.id)}"> <span class="reviewname">${esc(r.name||'Anonymous')}</span></label><span class="pill ${esc(s)}">${esc(s)}</span></div><div class="muted">${r.created_at||r.date?formatDate(r.created_at||r.date):''}</div><div class="stars">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}${'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)))}</div><p class="reviewtext">${esc(r.review||r.text||'')}</p><div class="reviewactions">${s!=='approved'?`<button class="btn green small" data-review-status="approved" data-id="${esc(r.id)}">Approve</button>`:''}${s!=='rejected'?`<button class="btn gray small" data-review-status="rejected" data-id="${esc(r.id)}">Reject</button>`:''}<button class="btn red small" data-review-delete="${esc(r.id)}">Delete</button></div></article>`}).join('');list.querySelectorAll('.review-check').forEach(x=>x.onchange=()=>updateSelectedCount('review'));list.querySelectorAll('[data-review-status]').forEach(x=>x.onclick=()=>changeReviewStatus(x.dataset.id,x.dataset.reviewStatus));list.querySelectorAll('[data-review-delete]').forEach(x=>x.onclick=()=>deleteReview(x.dataset.reviewDelete));if($('selectAllReviews'))$('selectAllReviews').checked=false;updateSelectedCount('review')}
