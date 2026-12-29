@@ -1682,36 +1682,71 @@ const assistantLimiter = rateLimit({
 });
 
 function assistantRuleReply(message) {
-  const q = String(message || "").toLowerCase();
+  const q = String(message || '').toLowerCase().trim();
+
   if (/\b(hi|hello|hey|namaste)\b/.test(q)) {
-    return "Hello! Welcome to Indian Coffee House, Rewa. I can help with the menu, listed prices, opening-time information shown on this website, and reservations. What would you like to know?";
+    return "Hello! Welcome to Indian Coffee House, Rewa. I can help with menu items, listed prices, website information and reservation steps. What would you like to know?";
   }
-  if (/(reserve|reservation|book|table)/.test(q)) {
-    return "I can help you get started. Open the Reservations section on this website and submit your name, phone number, email, date, time and guest count. Your request is saved as pending until the admin reviews it.";
+
+  // Answer common food questions directly instead of treating every mention
+  // of dosa/idli as a request to print the complete menu.
+  if (/\b(difference|differentiate|vs\.?|versus|compare)\b/.test(q) && /\bdosa\b/.test(q) && /\bidli\b/.test(q)) {
+    return "Dosa and idli are both South Indian foods made from fermented rice-and-lentil batter, but they are prepared differently. Idli is a soft, fluffy cake steamed in a mould. Dosa is a thin batter spread on a hot griddle and cooked like a crepe, usually until the surface is lightly crisp. In short: idli is steamed and soft; dosa is griddle-cooked and usually flatter and crispier.";
   }
-  if (/(menu|food|dish|eat|serve|coffee|tea|dosa|snack)/.test(q)) {
+
+  if (/\bwhat is (an? )?idli\b|\b(idli) meaning\b/.test(q)) {
+    return "Idli is a soft, round South Indian steamed cake commonly made from fermented rice-and-lentil batter. The website lists Idli with Sambhar; its price is not listed.";
+  }
+
+  if (/\bwhat is (a )?dosa\b|\b(dosa) meaning\b/.test(q)) {
+    return "Dosa is a thin South Indian crepe made from fermented rice-and-lentil batter and cooked on a hot griddle. The website lists several dosa varieties; some prices are not listed.";
+  }
+
+  if (/\b(recommend|suggest|which).{0,30}\b(coffee|drink)\b|\b(coffee|drink).{0,30}\b(recommend|suggest)\b/.test(q)) {
+    return "The menu lists Hot Coffee (₹42), Nescafe (₹54) and Special Cold Coffee (₹120). If you want a hot drink, Hot Coffee is the straightforward option; if you prefer a cold drink, choose Special Cold Coffee. The menu does not provide enough detail to compare their taste.";
+  }
+
+  if (/\b(reserve|reservation|book|booking|table)\b/.test(q)) {
+    return "To request a table, open the Reservations section and submit your name, phone number, email, date, time and guest count. The request is saved as pending until the website administrator reviews it. I cannot create or change a reservation from this chat.";
+  }
+
+  if (/\b(cancel|change|modify)\b/.test(q) && /\b(reservation|booking|table)\b/.test(q)) {
+    return "For a change or cancellation, please contact the restaurant using the contact details shown on the website. The assistant cannot change or cancel an existing reservation.";
+  }
+
+  if (/\b(hour|opening hours|open|close|timing)\b/.test(q)) {
+    return "The reservation form accepts times from 7:00 AM to 11:00 PM. That is the form's booking-time limit, not confirmation of the café's actual operating hours. Please verify opening hours with the restaurant.";
+  }
+
+  if (/\b(where|location|address|map|reach)\b/.test(q)) {
+    return "The website identifies the café as Indian Coffee House, Rewa, Madhya Pradesh. A full street address is not configured in this assistant; please use the Contact section of the website for available location details.";
+  }
+
+  if (/\b(contact|phone number|email address)\b/.test(q)) {
+    return "Please use the contact information displayed in the Contact section of the website. A separate verified contact number or email is not configured in this assistant.";
+  }
+
+  // Answer a question about one named menu item without printing every item.
+  const allItems = Object.values(ICH_MENU).flat();
+  const matchedItem = allItems.find(item => q.includes(item[0].toLowerCase()));
+  if (matchedItem) {
+    return `${matchedItem[0]} is listed on the website under the menu. ${matchedItem[1]}. ${matchedItem[2] === 'Price not listed' ? 'Its price is not listed; please confirm it with the restaurant.' : `The listed price is ${matchedItem[2]}.`}`;
+  }
+
+  if (/\b(price|cost|how much|₹|rupee)\b/.test(q)) {
+    const priced = allItems.filter(item => item[2].startsWith('₹'));
+    return "Prices currently shown on the website: " + priced.map(item => `${item[0]} ${item[2]}`).join('; ') + ". Other listed menu items do not currently have a price shown.";
+  }
+
+  // Print the full menu only when the visitor actually asks to see it.
+  if (/\b(show|see|display|list)\b.{0,25}\b(menu|food|items|dishes)\b|\b(full|complete) menu\b|\bwhat (food|items|dishes) (do you|does the café) (serve|have)\b/.test(q)) {
     const lines = Object.entries(ICH_MENU).map(([category, items]) =>
-      category + ": " + items.map(item => `${item[0]} (${item[2]})`).join(", ")
+      `${category}: ${items.map(item => `${item[0]} (${item[2]})`).join(', ')}`
     );
-    return "Here is the menu currently listed on this website. Some items do not have a listed price, so please confirm those with the restaurant:\n\n" + lines.join("\n");
+    return "Here is the menu currently listed on this website. Items marked 'Price not listed' need to be confirmed with the restaurant:\n\n" + lines.join('\n');
   }
-  if (/(price|cost|₹|rupee)/.test(q)) {
-    const priced = Object.values(ICH_MENU).flat().filter(x => x[2].startsWith("₹"));
-    return "Prices currently shown on the website: " + priced.map(x => `${x[0]} ${x[2]}`).join("; ") + ". Several other menu items have no price listed online.";
-  }
-  if (/(hour|open|close|timing|time)/.test(q)) {
-    return "The reservation form currently accepts times from 7:00 AM to 11:00 PM. This is the booking-form limit, not a verified statement of the café's actual operating hours. Please confirm opening hours directly with the restaurant.";
-  }
-  if (/(where|location|address|map|reach)/.test(q)) {
-    return "The website identifies the café as Indian Coffee House, Rewa, Madhya Pradesh. A full street address is not configured in the assistant yet, so please use the contact/location details on the website for directions.";
-  }
-  if (/(cancel|change|modify)/.test(q)) {
-    return "For a change or cancellation, please contact the restaurant directly. Online requests are reviewed by the admin, and the assistant cannot change an existing reservation.";
-  }
-  if (/(contact|phone|email)/.test(q)) {
-    return "Please use the contact information displayed in the Contact section of this website. No separate verified contact number is configured in the assistant.";
-  }
-  return "I can help with the menu, listed prices, reservation steps, and information shown on this website. Try asking “Show me the menu” or “How do I reserve a table?”";
+
+  return "I can answer questions about individual menu items, listed prices, reservation steps and information shown on this website. You can ask about a specific dish or say 'Show me the menu'.";
 }
 
 async function getAssistantReply(message, adminContext = false, metrics = null) {
@@ -1724,79 +1759,81 @@ async function getAssistantReply(message, adminContext = false, metrics = null) 
     const r = metrics.reviews;
 
     if (/(review|rating|feedback)/.test(q)) {
-      fallback = `Review snapshot: ${r.total} total reviews, ${r.pending} pending approval, and an average rating of ${r.average ?? "not available"}. You can moderate reviews in the Reviews section.`;
+      fallback = `Review snapshot: ${r.total} total reviews, ${r.pending} pending approval, and an average rating of ${r.average ?? 'not available'}. You can moderate reviews in the Reviews section.`;
     } else if (/(pending|confirmed|booking|reservation|today|summary|summar)/.test(q)) {
       fallback = `Live dashboard snapshot: ${b.total} total reservations, ${b.pending} pending, ${b.confirmed} confirmed, and ${b.today} scheduled for today. ${r.total} reviews are recorded, with ${r.pending} awaiting approval. Open Reservations or Reviews to take action.`;
     } else {
-      fallback = `I can summarize your live dashboard: ${b.total} reservations (${b.pending} pending, ${b.confirmed} confirmed; ${b.today} today) and ${r.total} reviews (average ${r.average ?? "not available"}, ${r.pending} pending). Ask about bookings or reviews for a focused summary.`;
+      fallback = `I can summarize your live dashboard: ${b.total} reservations (${b.pending} pending, ${b.confirmed} confirmed; ${b.today} today) and ${r.total} reviews (average ${r.average ?? 'not available'}, ${r.pending} pending). Ask about bookings or reviews for a focused summary.`;
     }
   }
 
-  // Cloudflare Workers AI credentials are read only on the server.
+  // Cloudflare credentials are read only on the server; never log the token.
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  const model = process.env.CLOUDFLARE_MODEL || "@cf/google/gemma-4-26b-a4b-it";
+  const model = process.env.CLOUDFLARE_MODEL || '@cf/google/gemma-4-26b-a4b-it';
 
-  // Keep the existing rules-based assistant working if AI is not configured.
   if (!accountId || !apiToken) {
-    return { reply: fallback, source: "rules" };
+    console.warn('ICH ASSISTANT: Cloudflare AI is not configured; using rules-based replies.');
+    return { reply: fallback, source: 'rules' };
   }
 
   try {
     const systemPrompt = `You are the ICH Café Assistant for a sample Indian Coffee House Rewa website.
-Be concise, polite and accurate. Only state facts present in this context.
-Never invent prices, contact details, opening hours, availability, policies or booking status.
-If a detail is missing, say it is not listed and suggest contacting the restaurant.
+Answer the visitor's actual question directly. Keep the answer concise and conversational.
+Do not dump or repeat the full menu unless the visitor explicitly asks to see the menu.
+Do not turn a question about one dish into a menu listing.
+Use the menu data only for claims about what this website lists and its prices. Never invent menu items or prices. If an item's price is marked "Price not listed", say exactly that and suggest confirming with the restaurant.
+You may use ordinary general knowledge to explain food terms or compare dishes, but do not claim those details are special features of this restaurant's recipe.
+Never invent contact details, opening hours, availability, policies or booking status.
+The reservation form accepts times from 7:00 AM to 11:00 PM; this is a form limit, not verified café operating hours.
 For reservations, explain the website form; never claim to create, cancel or modify a booking.
 Never claim to perform admin actions.
 Menu data: ${JSON.stringify(ICH_MENU)}
 ${adminContext
-  ? "You are speaking to the website administrator. You may explain the supplied dashboard summary but must not claim to perform admin actions."
-  : "You are speaking to a customer."}`;
+  ? 'You are speaking to the website administrator. You may explain the supplied dashboard summary but must not claim to perform admin actions.'
+  : 'You are speaking to a customer.'}`;
 
+    console.log(`ICH ASSISTANT: sending request to Cloudflare AI (model: ${model}; admin: ${Boolean(adminContext)}).`);
     const response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
       {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
+          'Content-Type': 'application/json',
           Authorization: `Bearer ${apiToken}`
         },
         body: JSON.stringify({
           model,
           messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: String(message).slice(0, 1200) }
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: String(message).slice(0, 1200) }
           ],
-          temperature: 0.3,
-          max_tokens: 350
+          temperature: 0.2,
+          max_tokens: 300
         }),
         signal: AbortSignal.timeout(20000)
       }
     );
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "");
-      throw new Error(
-        `Cloudflare AI returned HTTP ${response.status}${errorText ? `: ${errorText.slice(0, 300)}` : ""}`
-      );
+      const errorText = await response.text().catch(() => '');
+      throw new Error(`Cloudflare AI returned HTTP ${response.status}${errorText ? `: ${errorText.slice(0, 250)}` : ''}`);
     }
 
     const data = await response.json();
     const result = data.result || data;
-    const reply = result.choices?.[0]?.message?.content?.trim();
+    const reply = result.choices?.[0]?.message?.content;
+    const cleanReply = typeof reply === 'string' ? reply.trim() : '';
 
-    if (!reply) {
-      throw new Error("Cloudflare AI returned an empty response.");
+    if (!cleanReply) {
+      throw new Error('Cloudflare AI returned an empty or unexpected response.');
     }
 
-    return {
-      reply: reply.slice(0, 1800),
-      source: "cloudflare"
-    };
+    console.log('ICH ASSISTANT: Cloudflare AI reply received successfully.');
+    return { reply: cleanReply.slice(0, 1800), source: 'cloudflare' };
   } catch (error) {
-    console.error("ICH CLOUDFLARE AI FALLBACK:", error.message);
-    return { reply: fallback, source: "rules" };
+    console.error('ICH CLOUDFLARE AI FALLBACK:', error.message);
+    return { reply: fallback, source: 'rules' };
   }
 }
 
