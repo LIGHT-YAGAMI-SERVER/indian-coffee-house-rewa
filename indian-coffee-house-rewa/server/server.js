@@ -1716,9 +1716,13 @@ function assistantRuleReply(message) {
 
 async function getAssistantReply(message, adminContext = false, metrics = null) {
   let fallback = assistantRuleReply(message);
+
+  // Preserve the existing live admin dashboard summaries.
   if (adminContext && metrics) {
     const q = String(message).toLowerCase();
-    const b = metrics.reservations, r = metrics.reviews;
+    const b = metrics.reservations;
+    const r = metrics.reviews;
+
     if (/(review|rating|feedback)/.test(q)) {
       fallback = `Review snapshot: ${r.total} total reviews, ${r.pending} pending approval, and an average rating of ${r.average ?? "not available"}. You can moderate reviews in the Reviews section.`;
     } else if (/(pending|confirmed|booking|reservation|today|summary|summar)/.test(q)) {
@@ -1727,31 +1731,71 @@ async function getAssistantReply(message, adminContext = false, metrics = null) 
       fallback = `I can summarize your live dashboard: ${b.total} reservations (${b.pending} pending, ${b.confirmed} confirmed; ${b.today} today) and ${r.total} reviews (average ${r.average ?? "not available"}, ${r.pending} pending). Ask about bookings or reviews for a focused summary.`;
     }
   }
-  const apiKey = process.env.AI_API_KEY;
-  const apiUrl = process.env.AI_API_URL || "https://api.openai.com/v1/chat/completions";
-  const model = process.env.AI_MODEL || "gpt-4o-mini";
-  if (!apiKey) return { reply: fallback, source: "rules" };
+
+  // Cloudflare Workers AI credentials are read only on the server.
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  const model = process.env.CLOUDFLARE_MODEL || "@cf/google/gemma-4-26b-a4b-it";
+
+  // Keep the existing rules-based assistant working if AI is not configured.
+  if (!accountId || !apiToken) {
+    return { reply: fallback, source: "rules" };
+  }
 
   try {
-    const systemPrompt = `You are the ICH Café Assistant for a sample Indian Coffee House Rewa website. Be concise, polite and accurate. Only state facts present in this context. Never invent prices, contact details, opening hours, availability, policies or booking status. If a detail is missing, say it is not listed and suggest contacting the restaurant. For reservations, explain the website form; never claim to create or modify a booking. Menu data: ${JSON.stringify(ICH_MENU)}. ${adminContext ? "You are speaking to the site administrator. You may explain the supplied dashboard summary but must not claim to perform admin actions." : "You are speaking to a customer."}`;
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: String(message).slice(0, 1200) }],
-        temperature: 0.3,
-        max_tokens: 350
-      }),
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) throw new Error(`AI provider returned ${response.status}`);
+    const systemPrompt = `You are the ICH Café Assistant for a sample Indian Coffee House Rewa website.
+Be concise, polite and accurate. Only state facts present in this context.
+Never invent prices, contact details, opening hours, availability, policies or booking status.
+If a detail is missing, say it is not listed and suggest contacting the restaurant.
+For reservations, explain the website form; never claim to create, cancel or modify a booking.
+Never claim to perform admin actions.
+Menu data: ${JSON.stringify(ICH_MENU)}
+${adminContext
+  ? "You are speaking to the website administrator. You may explain the supplied dashboard summary but must not claim to perform admin actions."
+  : "You are speaking to a customer."}`;
+
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiToken}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: String(message).slice(0, 1200) }
+          ],
+          temperature: 0.3,
+          max_tokens: 350
+        }),
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      throw new Error(
+        `Cloudflare AI returned HTTP ${response.status}${errorText ? `: ${errorText.slice(0, 300)}` : ""}`
+      );
+    }
+
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content?.trim();
-    if (!reply) throw new Error("Empty AI response");
-    return { reply: reply.slice(0, 1800), source: "ai" };
+    const result = data.result || data;
+    const reply = result.choices?.[0]?.message?.content?.trim();
+
+    if (!reply) {
+      throw new Error("Cloudflare AI returned an empty response.");
+    }
+
+    return {
+      reply: reply.slice(0, 1800),
+      source: "cloudflare"
+    };
   } catch (error) {
-    console.error("ICH ASSISTANT AI FALLBACK:", error.message);
+    console.error("ICH CLOUDFLARE AI FALLBACK:", error.message);
     return { reply: fallback, source: "rules" };
   }
 }
@@ -1903,3 +1947,5 @@ async function startServer() {
 }
 
 startServer();
+
+
